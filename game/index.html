@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Build, Break, Rebuild</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #22303c; font-family: "Segoe UI", system-ui, sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header {
+    display: flex; align-items: center; gap: 14px; padding: 6px 14px;
+    background: linear-gradient(180deg, #2c3e50, #22303c); color: #f2ede3;
+    border-bottom: 2px solid #e8b93d;
+  }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 0.5px; }
+  header h1 span { color: #e8b93d; }
+  #levels { display: flex; gap: 6px; margin-left: 8px; }
+  #levels button {
+    background: #3a4c5e; color: #dfe8f0; border: 1px solid #5a7086;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px;
+  }
+  #levels button.active { background: #e8b93d; color: #22303c; border-color: #e8b93d; font-weight: 700; }
+  #hud { margin-left: auto; display: flex; gap: 16px; font-size: 13px; color: #cfd8e0; align-items: center; }
+  #hud b { color: #fff; }
+  #gameWrap { position: relative; flex: 1; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #status {
+    position: absolute; left: 12px; top: 10px; background: rgba(20,30,40,0.78); color: #fff;
+    padding: 7px 12px; border-radius: 8px; font-size: 14px; max-width: 560px; pointer-events: none;
+  }
+  #levelGoal {
+    position: absolute; left: 12px; top: 48px; background: rgba(232,185,61,0.92); color: #22303c;
+    padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; max-width: 560px; pointer-events: none;
+  }
+  #help {
+    display: none; position: absolute; right: 12px; top: 10px; width: 320px;
+    background: rgba(20,30,40,0.92); color: #eef2f5; padding: 14px 16px; border-radius: 10px;
+    font-size: 13px; line-height: 1.5; z-index: 5;
+  }
+  #help h2 { margin: 0 0 8px; font-size: 15px; color: #e8b93d; }
+  #help kbd { background: #3a4c5e; border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+  footer { background: #22303c; padding: 8px 10px 10px; border-top: 2px solid #3a4c5e; }
+  #toolbar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #toolbar button {
+    display: flex; flex-direction: column; align-items: center; min-width: 86px;
+    background: #33465a; color: #eef2f5; border: 2px solid #4a6076; border-radius: 9px;
+    padding: 6px 8px 5px; cursor: pointer; font-size: 12px;
+  }
+  #toolbar button:hover { border-color: #e8b93d; }
+  #toolbar button.active { background: #e8b93d; color: #22303c; border-color: #e8b93d; }
+  #toolbar .ico { font-size: 20px; line-height: 1.1; }
+  #toolbar .nm { font-weight: 700; }
+  #toolbar .cost { font-size: 11px; opacity: 0.75; }
+  #controls { display: flex; gap: 8px; justify-content: center; margin-top: 8px; align-items: center; }
+  #controls button {
+    background: #3a4c5e; color: #fff; border: 1px solid #5a7086; border-radius: 7px;
+    padding: 7px 16px; cursor: pointer; font-size: 14px; font-weight: 700;
+  }
+  #runBtn { background: #2e7d32 !important; border-color: #2e7d32 !important; min-width: 130px; }
+  #runBtn.running { background: #b3541e !important; border-color: #b3541e !important; }
+  #toolHint { color: #aeb9c4; font-size: 12.5px; text-align: center; margin-top: 6px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>TUMBLE<span>WORKS</span></h1>
+    <nav id="levels" aria-label="Challenges"></nav>
+    <div id="hud">
+      <span id="levelName"><b>Free Build</b></span>
+      <span id="partCount">Parts: 0 · cost 0</span>
+      <span id="integrity">Structure: 100% intact</span>
+    </div>
+  </header>
+  <div id="gameWrap">
+    <canvas id="game" aria-label="Tumbleworks physics sandbox: build structures from parts, then run the simulation"></canvas>
+    <div id="status" role="status">Build mode — place parts, then press Run.</div>
+    <div id="levelGoal"></div>
+    <div id="help">
+      <h2>How to play</h2>
+      <p><b>Build:</b> pick a part from the toolbar, then drag on the canvas. Beam ends snap to nearby joints — that is how bridges hold together. Pins (✚) freeze a joint in mid-air.</p>
+      <p><b>Run:</b> press <kbd>Space</kbd> or the Run button. Gravity takes over: beams strain, glow red, and snap if you overload them. While running, drag any part to fling it.</p>
+      <p><b>Win:</b> each challenge has a goal in the gold bar — bridge the gap, drive up the hill, or tower over the line. Fewer parts and a structure that survives earn more stars.</p>
+      <p><kbd>1</kbd>–<kbd>0</kbd> pick tools · <kbd>R</kbd> clear build · <kbd>Esc</kbd> back to build mode.</p>
+    </div>
+  </div>
+  <footer>
+    <div id="toolbar" role="toolbar" aria-label="Build parts"></div>
+    <div id="controls">
+      <button id="runBtn">▶ Run</button>
+      <button id="clearBtn">Clear build</button>
+      <button id="muteBtn">🔊 Sound</button>
+      <button id="helpBtn">? Help</button>
+    </div>
+    <div id="toolHint"></div>
+  </footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
